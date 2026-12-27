@@ -130,6 +130,6 @@ impl PhoneConfigRequest {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, windows))]
 #[path = "phone_config_request_tests.rs"]
 mod tests;

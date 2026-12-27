@@ -16,7 +16,7 @@ use std::time::Duration;
 use tokio::io::AsyncRead;
 use tokio::io::AsyncWrite;
 use tokio::io::AsyncWriteExt;
-#[cfg(test)]
+#[cfg(all(test, windows))]
 use tokio::io::DuplexStream;
 use tokio::net::TcpStream;
 use tokio::time;
@@ -201,16 +201,16 @@ impl Drop for Connected {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, windows))]
 struct LoopbackPeer;
-#[cfg(test)]
+#[cfg(all(test, windows))]
 impl PeerCheck for LoopbackPeer {
     fn verify(&self) -> impl Future<Output = eyre::Result<()>> {
         use std::future::ready;
         ready(Ok(()))
     }
 }
-#[cfg(test)]
+#[cfg(all(test, windows))]
 pub(super) async fn test_connection(
     socket: TcpStream,
     controller: Arc<Controller>,
@@ -223,9 +223,9 @@ pub(super) async fn test_connection(
     serve(socket, controller, record, LoopbackPeer).await
 }
 
-#[cfg(test)]
+#[cfg(all(test, windows))]
 struct SlowPeer;
-#[cfg(test)]
+#[cfg(all(test, windows))]
 impl PeerCheck for SlowPeer {
     async fn verify(&self) -> eyre::Result<()> {
         time::sleep(Duration::from_secs(3)).await;
@@ -233,7 +233,7 @@ impl PeerCheck for SlowPeer {
         Ok(())
     }
 }
-#[cfg(test)]
+#[cfg(all(test, windows))]
 pub(super) async fn test_slow_connection(
     socket: DuplexStream,
     controller: Arc<Controller>,

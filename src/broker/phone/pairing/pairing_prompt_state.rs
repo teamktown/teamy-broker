@@ -8,9 +8,21 @@ use std::sync::atomic::Ordering;
 use std::time::Instant;
 use zeroize::Zeroizing;
 pub(super) struct PairingPromptState {
+    #[cfg_attr(
+        target_os = "linux",
+        expect(dead_code, reason = "Phone pairing has no Linux comparison window yet")
+    )]
     pub code: Zeroizing<String>,
     pub confirmation: Option<Arc<Attempt>>,
+    #[cfg_attr(
+        all(target_os = "linux", not(test)),
+        expect(dead_code, reason = "Phone pairing has no Linux comparison window yet")
+    )]
     pub until: Instant,
+    #[cfg_attr(
+        all(target_os = "linux", not(test)),
+        expect(dead_code, reason = "Phone pairing has no Linux comparison window yet")
+    )]
     pub closed: Arc<AtomicBool>,
 }
 impl Debug for PairingPromptState {
@@ -19,6 +31,10 @@ impl Debug for PairingPromptState {
     }
 }
 impl PairingPromptState {
+    #[cfg_attr(
+        all(target_os = "linux", not(test)),
+        expect(dead_code, reason = "Phone pairing has no Linux comparison window yet")
+    )]
     pub fn on_timer(&self, present: impl FnOnce()) -> bool {
         if self.confirmation.as_ref().is_some_and(|a| a.finished()) {
             return true;

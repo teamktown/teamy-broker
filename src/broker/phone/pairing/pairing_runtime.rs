@@ -25,7 +25,7 @@ impl PairingRuntime {
         &self.0
     }
 
-    #[cfg(test)]
+    #[cfg(all(test, windows))]
     pub(crate) fn development_fixture() -> Self {
         Self(Path::new(env!("CARGO_MANIFEST_DIR")).join("pairing/java"))
     }

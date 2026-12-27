@@ -1,3 +1,4 @@
+#![cfg(windows)]
 use std::env;
 use std::fs;
 use std::sync::Arc;
@@ -5,6 +6,7 @@ use std::time::Instant;
 use teamy_broker::broker::engine::Engine;
 use teamy_broker::broker::native_storage::NativeStorage;
 use teamy_broker::broker::server::serve_at;
+use teamy_broker::platform::identity;
 use teamy_broker::protocol::wire;
 use teamy_broker::sdk::Client;
 use tokio::task;
@@ -159,7 +161,8 @@ async fn sdk_persistent_reads_fail_closed_after_purge_and_restart() {
                 None,
             )
         };
-        let endpoint = format!(r"\\.\pipe\teamy-broker-test-{namespace}");
+        let endpoint =
+            identity::isolated_endpoint(&format!("teamy-broker-test-{namespace}")).unwrap();
         let engine = Arc::new(Engine::new(
             Arc::new(fake_adapter::FakeAdapter::default()),
             Arc::new(fake_approval::FakeApproval::default()),

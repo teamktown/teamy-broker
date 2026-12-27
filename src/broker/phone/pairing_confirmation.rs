@@ -30,7 +30,7 @@ pub(crate) struct Attempt {
     pub expires_unix_ms: u64,
     state: Mutex<State>,
     diagnostic: Mutex<Weak<super::Controller>>,
-    #[cfg(test)]
+    #[cfg(all(test, windows))]
     events: Mutex<Option<Arc<super::faithful_integration::Events>>>,
 }
 impl Debug for Attempt {
@@ -45,7 +45,7 @@ impl Attempt {
             until,
             expires_unix_ms,
             diagnostic: Mutex::new(Weak::new()),
-            #[cfg(test)]
+            #[cfg(all(test, windows))]
             events: Mutex::new(None),
             state: Mutex::new(State {
                 code: None,
@@ -80,13 +80,13 @@ impl Attempt {
             c.transport_failure(error);
         }
     }
-    #[cfg(test)]
+    #[cfg(all(test, windows))]
     pub fn attach_events(&self, events: Arc<super::faithful_integration::Events>) {
         if let Ok(mut e) = self.events.lock() {
             *e = Some(events);
         }
     }
-    #[cfg(test)]
+    #[cfg(all(test, windows))]
     pub fn event(&self, label: &'static str) {
         if let Ok(e) = self.events.lock()
             && let Some(e) = &*e
@@ -157,6 +157,10 @@ impl Attempt {
         }
         Ok(same)
     }
+    #[cfg_attr(
+        all(target_os = "linux", not(test)),
+        expect(dead_code, reason = "Phone pairing has no Linux comparison window yet")
+    )]
     pub fn native(&self, accept: bool) -> bool {
         let Ok(mut s) = self.state.lock() else {
             return false;
@@ -179,6 +183,10 @@ impl Attempt {
         let _ = self.check(&mut s);
         s.outcome != Outcome::Pending
     }
+    #[cfg_attr(
+        all(target_os = "linux", not(test)),
+        expect(dead_code, reason = "Phone pairing has no Linux comparison window yet")
+    )]
     pub fn accepted(&self) -> bool {
         let Ok(s) = self.state.lock() else {
             return false;
@@ -197,7 +205,7 @@ impl Attempt {
         Ok(())
     }
     pub fn cancel(&self) {
-        #[cfg(test)]
+        #[cfg(all(test, windows))]
         self.event("attempt_cancel");
         if let Ok(mut s) = self.state.lock() {
             s.outcome = Outcome::Cancelled;

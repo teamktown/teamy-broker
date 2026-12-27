@@ -20,7 +20,7 @@ use crate::protocol::phone_status::PhoneConnectionState;
 use crate::protocol::phone_status::PhoneDiagnostic;
 use crate::protocol::phone_status::PhoneRuntimeState;
 use crate::protocol::wire;
-#[cfg(test)]
+#[cfg(all(test, windows))]
 use std::net::Ipv4Addr;
 use std::sync::Arc;
 use std::sync::Mutex;
@@ -125,7 +125,7 @@ impl Controller {
         );
         let address = match &self.hub {
             PreviewHub::Resident => PhoneProfile::load(&AppHome::resolve()?)?.desktop.get(),
-            #[cfg(test)]
+            #[cfg(all(test, windows))]
             PreviewHub::Isolated(_) => Ipv4Addr::LOCALHOST,
         };
         // A revoked or abandoned identity may contain the previous profile's IP
@@ -401,14 +401,14 @@ impl Controller {
     pub(crate) fn credential_hub(&self) -> &SharedPreviewHub {
         match &self.credential_hub {
             PreviewHub::Resident => credential_approvals::hub(),
-            #[cfg(test)]
+            #[cfg(all(test, windows))]
             PreviewHub::Isolated(hub) => hub,
         }
     }
     fn hub(&self) -> &SharedPreviewHub {
         match &self.hub {
             PreviewHub::Resident => SharedPreviewHub::resident(),
-            #[cfg(test)]
+            #[cfg(all(test, windows))]
             PreviewHub::Isolated(hub) => hub,
         }
     }

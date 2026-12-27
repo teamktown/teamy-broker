@@ -25,7 +25,7 @@ impl Fixture {
         Self {
             store: Store(home.file_path("synthetic-identity.dpapi")),
             home,
-            endpoint: format!(r"\\.\pipe\teamy-config-test-{id}"),
+            endpoint: identity::isolated_endpoint(&format!("teamy-config-test-{id}")).unwrap(),
             profile,
         }
     }

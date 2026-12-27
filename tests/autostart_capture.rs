@@ -1,6 +1,8 @@
+use std::env::consts::EXE_SUFFIX;
 use std::path::Path;
 use std::process::Stdio;
 use std::time::Duration;
+use teamy_broker::platform::identity;
 use teamy_broker::sdk::Client;
 use tokio::process::Command;
 use tokio::time;
@@ -10,26 +12,26 @@ async fn redirected_consumer_exits_with_eof_while_its_daemon_remains_alive() {
         .parent()
         .unwrap()
         .join("examples");
-    let helper = examples.join("synthetic_autostart_consumer.exe");
-    let daemon = examples.join("synthetic_broker.exe");
+    let helper = examples.join(format!("synthetic_autostart_consumer{EXE_SUFFIX}"));
+    let daemon = examples.join(format!("synthetic_broker{EXE_SUFFIX}"));
     assert!(helper.is_file() && daemon.is_file(), "build examples first");
-    let endpoint = format!(r"\\.\pipe\teamy-broker-test-{}", uuid::Uuid::new_v4());
+    let endpoint =
+        identity::isolated_endpoint(&format!("teamy-broker-test-{}", uuid::Uuid::new_v4()))
+            .unwrap();
     let reader = Client::new(None)
         .unwrap()
         .with_endpoint(endpoint.clone())
         .with_deadlines(Duration::from_secs(2), Duration::from_secs(3));
-    let result = time::timeout(
-        Duration::from_secs(5),
-        Command::new(helper)
-            .args([daemon.to_str().unwrap(), &endpoint])
-            .stdin(Stdio::null())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .creation_flags(0x0800_0000)
-            .kill_on_drop(true)
-            .output(),
-    )
-    .await;
+    let mut consumer = Command::new(helper);
+    consumer
+        .args([daemon.to_str().unwrap(), &endpoint])
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .kill_on_drop(true);
+    #[cfg(windows)]
+    consumer.creation_flags(0x0800_0000);
+    let result = time::timeout(Duration::from_secs(5), consumer.output()).await;
     // Check BEFORE shutdown: output collection must not depend on stopping the daemon.
     let was_running = reader.status().await.unwrap().running;
     if was_running {

@@ -1,5 +1,6 @@
 use super::descriptor::Descriptor;
 use super::lease::Lease;
+use crate::platform::atomic_file;
 use crate::platform::cache_reader;
 use crate::platform::identity;
 use crate::platform::native_storage;
@@ -14,12 +15,9 @@ use std::fs::File;
 use std::fs::OpenOptions;
 use std::io::ErrorKind;
 use std::io::Write;
-use std::os::windows::ffi::OsStrExt;
 use std::path::Path;
 use std::path::PathBuf;
 use uuid::Uuid;
-use windows_sys::Win32::Storage::FileSystem::MOVEFILE_WRITE_THROUGH;
-use windows_sys::Win32::Storage::FileSystem::MoveFileExW;
 use zeroize::Zeroizing;
 fn root() -> eyre::Result<PathBuf> {
     let root = identity::lease_root()?;
@@ -95,20 +93,9 @@ fn publish_descriptor(
     let written = write_and_sync(&mut metadata);
     drop(metadata);
     let result = written.and_then(|()| {
-        let source: Vec<u16> = staging.as_os_str().encode_wide().chain(Some(0)).collect();
-        let destination: Vec<u16> = file.as_os_str().encode_wide().chain(Some(0)).collect();
-        eyre::ensure!(
-            // SAFETY: both paths are live, NUL-terminated buffers; no replace flag preserves an existing descriptor.
-            unsafe {
-                MoveFileExW(
-                    source.as_ptr(),
-                    destination.as_ptr(),
-                    MOVEFILE_WRITE_THROUGH,
-                )
-            } != 0,
-            "cleanup metadata publication failed"
-        );
-        Ok(())
+        // An existing descriptor is preserved: publication never replaces it.
+        atomic_file::publish_new(&staging, file)
+            .map_err(|_redacted| eyre::eyre!("cleanup metadata publication failed"))
     });
     if result.is_err() {
         remove_descriptor(&staging)?;
@@ -428,6 +415,10 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(
+        target_os = "linux",
+        ignore = "persistent lease storage is not supported on Linux"
+    )]
     fn old_descriptor_cleans_its_partial_stage_and_preserves_a_replacement_cache() {
         let temporary = TemporaryDescriptor::new();
         let file = temporary.file();

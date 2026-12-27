@@ -11,6 +11,7 @@ mod fake_storage;
 use std::sync::Arc;
 use teamy_broker::broker::engine::Engine;
 use teamy_broker::broker::server::serve_at;
+use teamy_broker::platform::identity;
 #[tokio::main]
 async fn main() -> eyre::Result<()> {
     let args: Vec<_> = env::args().skip(1).collect();
@@ -19,7 +20,7 @@ async fn main() -> eyre::Result<()> {
         "synthetic helper requires explicit test endpoint"
     );
     eyre::ensure!(
-        args[2].starts_with(r"\\.\pipe\teamy-broker-test-"),
+        args[2].starts_with(&identity::isolated_endpoint("teamy-broker-test-")?),
         "isolated endpoint required"
     );
     let engine = Arc::new(Engine::new(

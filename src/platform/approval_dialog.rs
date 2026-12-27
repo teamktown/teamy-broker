@@ -10,6 +10,7 @@ use super::approval_dialog_model::DENY;
 use super::approval_dialog_model::DialogUiState;
 use super::approval_dialog_model::FocusTarget;
 use super::approval_dialog_model::TOTAL_TIMEOUT_US;
+use super::approval_dialog_model::disposition;
 use super::approval_secret_input;
 use super::approval_window_layout::WindowLayout;
 use super::approval_window_paint;
@@ -1076,27 +1077,6 @@ fn finish(
             .expect("preview attention lock"),
         events,
     })
-}
-
-pub(crate) fn disposition(
-    cancelled: bool,
-    timed_out: bool,
-    hresult: i32,
-    selected: i32,
-) -> ApprovalPreviewDisposition {
-    if cancelled {
-        ApprovalPreviewDisposition::Cancelled
-    } else if timed_out {
-        ApprovalPreviewDisposition::TimedOut
-    } else if hresult < 0 {
-        ApprovalPreviewDisposition::Unavailable
-    } else if selected == APPROVE {
-        ApprovalPreviewDisposition::ApprovedTest
-    } else if selected == DENY {
-        ApprovalPreviewDisposition::DeniedTest
-    } else {
-        ApprovalPreviewDisposition::Closed
-    }
 }
 
 #[cfg(test)]

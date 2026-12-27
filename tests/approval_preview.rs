@@ -2,6 +2,8 @@ use std::process;
 use teamy_broker::broker::app_request::AppRequest;
 use teamy_broker::broker::server;
 use teamy_broker::cli::Cli;
+use teamy_broker::platform::identity;
+use teamy_broker::platform::pipe_client;
 use teamy_broker::platform::pipe_security;
 use teamy_broker::protocol::APPROVAL_PREVIEW_CAPABILITY;
 use teamy_broker::protocol::AcquireRequest;
@@ -17,7 +19,6 @@ use teamy_broker::protocol::Response;
 use teamy_broker::protocol::VERSION;
 use teamy_broker::protocol::wire;
 use tokio::io::AsyncReadExt;
-use tokio::net::windows::named_pipe::ClientOptions;
 use tokio::sync::Notify;
 use tokio::task;
 use tokio::time;
@@ -87,10 +88,11 @@ async fn approved_preview_sends_only_metadata_and_then_eof() {
         approval,
         Arc::<FakeStorage>::clone(&storage),
     ));
-    let endpoint = format!(
-        r"\\.\pipe\teamy-broker-test-preview-{}",
+    let endpoint = identity::isolated_endpoint(&format!(
+        "teamy-broker-test-preview-{}",
         uuid::Uuid::new_v4()
-    );
+    ))
+    .unwrap();
     let server = tokio::spawn({
         let endpoint = endpoint.clone();
         async move {
@@ -114,7 +116,7 @@ async fn approved_preview_sends_only_metadata_and_then_eof() {
     })
     .await
     .unwrap();
-    let mut pipe = ClientOptions::new().open(&endpoint).unwrap();
+    let mut pipe = pipe_client::open(&endpoint).await.unwrap();
     let hello: Hello = wire::read(&mut pipe).await.unwrap();
     assert!(
         hello
@@ -222,10 +224,11 @@ async fn ipc_preview_tracks_dialog_rejects_duplicates_and_returns_no_secret_fram
         Arc::<FakePreviewApproval>::clone(&approval),
         Arc::<FakeStorage>::clone(&storage),
     ));
-    let endpoint = format!(
-        r"\\.\pipe\teamy-broker-test-preview-{}",
+    let endpoint = identity::isolated_endpoint(&format!(
+        "teamy-broker-test-preview-{}",
         uuid::Uuid::new_v4()
-    );
+    ))
+    .unwrap();
     let server = tokio::spawn({
         let endpoint = endpoint.clone();
         async move {
@@ -305,10 +308,11 @@ async fn client_disconnect_cancels_preview_and_releases_work_without_provider_ca
         Arc::<FakePreviewApproval>::clone(&approval),
         Arc::<FakeStorage>::clone(&storage),
     ));
-    let endpoint = format!(
-        r"\\.\pipe\teamy-broker-test-preview-{}",
+    let endpoint = identity::isolated_endpoint(&format!(
+        "teamy-broker-test-preview-{}",
         uuid::Uuid::new_v4()
-    );
+    ))
+    .unwrap();
     let server = tokio::spawn({
         let endpoint = endpoint.clone();
         async move {
@@ -370,10 +374,11 @@ async fn client_disconnect_cancels_preview_and_releases_work_without_provider_ca
 }
 #[tokio::test]
 async fn legacy_broker_is_rejected_before_any_preview_request_or_autostart() {
-    let endpoint = format!(
-        r"\\.\pipe\teamy-broker-test-preview-{}",
+    let endpoint = identity::isolated_endpoint(&format!(
+        "teamy-broker-test-preview-{}",
         uuid::Uuid::new_v4()
-    );
+    ))
+    .unwrap();
     let mut pipe = pipe_security::create(&endpoint, true).unwrap();
     let server = tokio::spawn(async move {
         pipe.connect().await.unwrap();

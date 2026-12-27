@@ -1,5 +1,5 @@
 use super::Controller;
-#[cfg(test)]
+#[cfg(all(test, windows))]
 use super::config::JavaExecutablePath;
 use super::pairing;
 use super::pairing::pairing_runtime::PairingRuntime;
@@ -16,7 +16,7 @@ use std::net::SocketAddr;
 use std::path::Path;
 use std::path::PathBuf;
 use std::sync::Arc;
-#[cfg(test)]
+#[cfg(all(test, windows))]
 use std::sync::Mutex;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
@@ -24,7 +24,7 @@ use std::time::Instant as StdInstant;
 use teamy_broker_handoff::pairing_binding::PairingBinding;
 use tokio::net::TcpListener;
 use tokio::net::TcpStream;
-#[cfg(test)]
+#[cfg(all(test, windows))]
 use tokio::sync::oneshot::Sender;
 use tokio::task::JoinSet;
 use tokio::time;
@@ -147,7 +147,7 @@ async fn dispatch(
     }
     let (record, pair_until, attempt) = controller.capture_pairing()?;
     attempt.track(Arc::downgrade(&controller));
-    #[cfg(test)]
+    #[cfg(all(test, windows))]
     policy.attach(&attempt);
     let _guard = PairWindow(Arc::clone(&controller), Arc::clone(&attempt));
     controller.phase(PhonePhase::PeerVerification);
@@ -182,7 +182,7 @@ async fn dispatch(
         )
         .await?;
     policy.verify_peer(peer, profile.as_ref()).await?;
-    #[cfg(test)]
+    #[cfg(all(test, windows))]
     if policy.test_only() {
         policy.event("before_enrollment");
         drop(paired);
@@ -208,7 +208,7 @@ impl Drop for PairWindow {
 #[derive(Clone)]
 pub(super) enum NetworkPolicy {
     Pinned,
-    #[cfg(test)]
+    #[cfg(all(test, windows))]
     Loopback {
         ready: Arc<Mutex<Option<Sender<u16>>>>,
         events: Arc<super::faithful_integration::Events>,
@@ -218,13 +218,13 @@ impl NetworkPolicy {
     fn pairing_runtime(&self) -> eyre::Result<PairingRuntime> {
         match self {
             Self::Pinned => PairingRuntime::installed(),
-            #[cfg(test)]
+            #[cfg(all(test, windows))]
             Self::Loopback { .. } => Ok(PairingRuntime::development_fixture()),
         }
     }
 
     async fn bind(&self) -> eyre::Result<PhoneListener> {
-        #[cfg(test)]
+        #[cfg(all(test, windows))]
         if let Self::Loopback { ready, events } = self {
             let listener = TcpListener::bind("127.0.0.1:0").await?;
             if let Some(sender) = ready
@@ -250,7 +250,7 @@ impl NetworkPolicy {
         })
     }
     fn permits_source(&self, peer: SocketAddr, profile: Option<&PhoneProfile>) -> bool {
-        #[cfg(test)]
+        #[cfg(all(test, windows))]
         if matches!(self, Self::Loopback { .. }) {
             return peer.ip().is_loopback();
         }
@@ -258,7 +258,7 @@ impl NetworkPolicy {
             Self::Pinned => {
                 profile.is_some_and(|profile| TailnetPeer::permits_source_for(peer, profile))
             }
-            #[cfg(test)]
+            #[cfg(all(test, windows))]
             Self::Loopback { .. } => peer.ip().is_loopback(),
         }
     }
@@ -270,7 +270,7 @@ impl NetworkPolicy {
                 profile.java.require_available()?;
                 Ok(profile.java.clone().into_path_buf())
             }
-            #[cfg(test)]
+            #[cfg(all(test, windows))]
             Self::Loopback { .. } => Ok(JavaExecutablePath::for_tests()?.into_path_buf()),
         }
     }
@@ -279,7 +279,7 @@ impl NetworkPolicy {
         peer: SocketAddr,
         profile: Option<&PhoneProfile>,
     ) -> eyre::Result<()> {
-        #[cfg(test)]
+        #[cfg(all(test, windows))]
         if matches!(self, Self::Loopback { .. }) {
             eyre::ensure!(peer.ip().is_loopback(), "test peer rejected");
             return Ok(());
@@ -300,7 +300,7 @@ impl NetworkPolicy {
         profile: Option<&PhoneProfile>,
     ) -> eyre::Result<pairing::paired_socket::PairedSocket> {
         let (java, artifacts) = runtime;
-        #[cfg(test)]
+        #[cfg(all(test, windows))]
         if self.test_only() {
             let peer = socket.peer_addr()?;
             return pairing::pairing_server::accept_test_loopback_socket(
@@ -319,18 +319,18 @@ impl NetworkPolicy {
         )
         .await
     }
-    #[cfg(test)]
+    #[cfg(all(test, windows))]
     fn test_only(&self) -> bool {
         matches!(self, Self::Loopback { .. })
     }
-    #[cfg(test)]
+    #[cfg(all(test, windows))]
     fn attach(&self, attempt: &Arc<super::pairing_confirmation::Attempt>) {
         if let Self::Loopback { events, .. } = self {
             attempt.attach_events(Arc::clone(events));
             events.record("accepted_socket_owner_one");
         }
     }
-    #[cfg(test)]
+    #[cfg(all(test, windows))]
     fn event(&self, event: &'static str) {
         if let Self::Loopback { events, .. } = self {
             events.record(event);

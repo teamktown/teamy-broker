@@ -1,7 +1,7 @@
 use super::phone::config::phone_config_report::PhoneConfigReport;
 use super::preferences::PreferencesReport;
 use super::setup::SetupReport;
-use crate::platform::autostart::AutostartReport;
+use crate::platform::autostart_report::AutostartReport;
 use crate::protocol::ApprovalPreviewResult;
 use crate::protocol::PhoneStatus;
 use crate::protocol::Status;

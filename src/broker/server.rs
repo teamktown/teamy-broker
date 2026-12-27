@@ -2,24 +2,22 @@ use super::engine::Engine;
 use crate::platform::broker_tray;
 use crate::platform::identity;
 use crate::platform::pipe_security;
+use crate::platform::pipe_security::PipeServer;
 use crate::platform::tray_console;
 use crate::protocol::Hello;
 use crate::protocol::Request;
 use crate::protocol::Response;
 use crate::protocol::{self};
 use std::mem;
-use std::os::windows::io::AsRawHandle;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 use std::time::Instant;
 use teamy_cancellation::CancellationToken;
-use tokio::net::windows::named_pipe::NamedPipeServer;
 use tokio::runtime::Handle;
 use tokio::sync::Semaphore;
 use tokio::task::JoinSet;
 use tokio::time;
-use windows_sys::Win32::System::Pipes::GetNamedPipeClientProcessId;
 /// # Errors
 ///
 /// Returns an error on invalid configuration, expired leases, denial, or failed I/O.
@@ -95,7 +93,7 @@ async fn serve_with_listener_factory(
     endpoint: &str,
     reconcile: bool,
     enable_tray: bool,
-    create_listener: impl Fn(&str, bool) -> eyre::Result<NamedPipeServer> + Send + Sync,
+    create_listener: impl Fn(&str, bool) -> eyre::Result<PipeServer> + Send + Sync,
 ) -> eyre::Result<()> {
     let mut listener = create_listener(endpoint, true)?;
     tracing::info!(phase = "pipe-created", "Broker startup");
@@ -165,13 +163,17 @@ async fn serve_with_listener_factory(
     // Aborted async maintenance does not abandon its owned native cleanup workers.
     // Cleanup failure takes priority over an accept/maintenance error for recovery.
     let cleaned = engine.shutdown().await;
+    #[cfg_attr(
+        target_os = "linux",
+        expect(clippy::drop_non_drop, reason = "Linux has no tray to tear down yet")
+    )]
     drop(tray_guard);
     drop(listener);
     cleaned?;
     result
 }
 async fn session(
-    mut pipe: NamedPipeServer,
+    mut pipe: PipeServer,
     engine: Arc<Engine>,
     instance_id: String,
 ) -> eyre::Result<()> {
@@ -253,16 +255,12 @@ async fn session(
     Ok(())
 }
 
-pub(super) fn peer_pid(pipe: &NamedPipeServer) -> eyre::Result<u32> {
-    let mut pid = 0;
-    // SAFETY: pipe owns a connected live named-pipe handle; PID output is writable.
-    let result = unsafe { GetNamedPipeClientProcessId(pipe.as_raw_handle().cast(), &raw mut pid) };
-    eyre::ensure!(result != 0, "peer identity unavailable");
-    Ok(pid)
+pub(super) fn peer_pid(pipe: &PipeServer) -> eyre::Result<u32> {
+    pipe_security::client_process_id(pipe)
 }
 
 pub(super) async fn send_grant(
-    pipe: &mut NamedPipeServer,
+    pipe: &mut PipeServer,
     engine: &Engine,
     grant: super::grant::Grant,
 ) -> eyre::Result<()> {

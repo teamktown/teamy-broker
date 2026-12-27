@@ -1,3 +1,4 @@
+use crate::platform::pipe_security::PipeServer;
 use crate::protocol::Hello;
 use crate::protocol::Request;
 use crate::protocol::Response;
@@ -6,10 +7,9 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 use tokio::io::AsyncReadExt;
-use tokio::net::windows::named_pipe::NamedPipeServer;
 use tokio::time;
 pub(super) async fn execute(
-    pipe: &mut NamedPipeServer,
+    pipe: &mut PipeServer,
     engine: &Arc<super::engine::Engine>,
     peer: &Hello,
     request: Request,
@@ -30,6 +30,11 @@ pub(super) async fn execute(
         let metadata = request
             .acquire
             .ok_or_else(|| eyre::eyre!("missing acquire"))?;
+        // The SDK already explains this refusal; it is repeated here for any other client.
+        metadata
+            .backend
+            .require_supported()
+            .map_err(|_redacted| protocol::FailureKind::CachePublishFailed)?;
         if fixture {
             engine.acquire_fixture(metadata, pid, cancel).await
         } else {

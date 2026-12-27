@@ -1,4 +1,6 @@
+use std::env::consts::EXE_SUFFIX;
 use std::path::Path;
+use teamy_broker::platform::identity;
 use teamy_broker::platform::pipe_security;
 use teamy_broker::protocol::wire;
 use tokio::task;
@@ -21,7 +23,7 @@ use teamy_broker::protocol::VERSION;
 use teamy_broker::sdk::Client;
 use teamy_cancellation::CancellationToken;
 fn test_endpoint() -> String {
-    format!(r"\\.\pipe\teamy-broker-test-{}", uuid::Uuid::new_v4())
+    identity::isolated_endpoint(&format!("teamy-broker-test-{}", uuid::Uuid::new_v4())).unwrap()
 }
 #[tokio::test]
 async fn real_windows_pipe_multiple_clients_purge_stop_and_single_instance() {
@@ -151,7 +153,7 @@ async fn sdk_autostart_race_has_one_ready_daemon_and_no_orphan_after_stop() {
         .parent()
         .unwrap()
         .join("examples")
-        .join("synthetic_broker.exe");
+        .join(format!("synthetic_broker{EXE_SUFFIX}"));
     assert!(
         executable.is_file(),
         "build synthetic_broker example before running integration tests"
@@ -201,7 +203,7 @@ async fn ensure_running_starts_stopped_broker_reuses_live_instance_and_respects_
         .parent()
         .unwrap()
         .join("examples")
-        .join("synthetic_broker.exe");
+        .join(format!("synthetic_broker{EXE_SUFFIX}"));
     assert!(
         executable.is_file(),
         "build synthetic_broker example before running integration tests"

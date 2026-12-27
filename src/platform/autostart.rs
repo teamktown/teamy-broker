@@ -1,5 +1,5 @@
+use super::autostart_report::AutostartReport;
 use super::identity;
-use facet::Facet;
 use std::env;
 use std::path::Path;
 use std::ptr;
@@ -22,13 +22,6 @@ use windows_sys::Win32::System::Registry::RegSetValueExW;
 const RUN_SUBKEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 const RUN_VALUE_NAME: &str = "teamy-broker";
 const MAX_REGISTRY_COMMAND_BYTES: usize = 8192;
-
-/// Non-secret report of current-user Windows sign-in auto-start registration.
-#[derive(Debug, Facet, PartialEq, Eq)]
-pub struct AutostartReport {
-    pub enabled: bool,
-    pub matches_current_executable: bool,
-}
 
 type OwnedRegKey = Owned<OwnedHkey>;
 

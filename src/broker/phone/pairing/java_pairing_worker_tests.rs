@@ -11,6 +11,10 @@ use teamy_broker_handoff::wire as teamy_broker_handoff_wire;
 use tokio::time::Instant;
 use zeroize::Zeroizing;
 #[tokio::test]
+#[cfg_attr(
+    target_os = "linux",
+    ignore = "phone pairing is not supported on Linux"
+)]
 async fn rust_private_pipe_java_phone_roundtrip_bound_dummy_queue_and_restart() -> eyre::Result<()>
 {
     let java = JavaExecutablePath::for_tests()?.into_path_buf();

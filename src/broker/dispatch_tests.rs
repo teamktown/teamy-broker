@@ -9,7 +9,9 @@ use crate::cli::Command;
 use crate::cli::output::CliOutput;
 use crate::cli::output::OutputFormat;
 use crate::cli::phone_pair_confirm::PhonePairConfirmArgs;
+use crate::platform::identity;
 use crate::platform::pipe_security;
+use crate::platform::pipe_security::PipeServer;
 use crate::protocol::CAPABILITIES;
 use crate::protocol::FailureKind;
 use crate::protocol::Hello;
@@ -27,19 +29,19 @@ use crate::sdk::Client;
 use std::time::Duration;
 use teamy_cancellation::CancellationToken;
 use tokio::io::AsyncReadExt;
-use tokio::net::windows::named_pipe::NamedPipeServer;
 use tokio::sync::oneshot;
 use tokio::time;
 use uuid::Uuid;
 
-fn endpoint() -> (NamedPipeServer, Client) {
-    let endpoint = format!(r"\\.\pipe\teamy-dispatch-test-{}", Uuid::new_v4());
+fn endpoint() -> (PipeServer, Client) {
+    let endpoint =
+        identity::isolated_endpoint(&format!("teamy-dispatch-test-{}", Uuid::new_v4())).unwrap();
     let pipe = pipe_security::create(&endpoint, true).unwrap();
     let client = Client::new(None).unwrap().with_endpoint(endpoint);
     (pipe, client)
 }
 
-async fn receive(pipe: &mut NamedPipeServer) -> Request {
+async fn receive(pipe: &mut PipeServer) -> Request {
     pipe.connect().await.unwrap();
     wire::write(
         pipe,

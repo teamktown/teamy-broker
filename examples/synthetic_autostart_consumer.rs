@@ -2,6 +2,7 @@
 use std::env;
 use std::io;
 use std::io::Write;
+use teamy_broker::platform::identity;
 use teamy_broker::sdk::AcquireRequest;
 use teamy_broker::sdk::Backend;
 use teamy_broker::sdk::Client;
@@ -9,7 +10,7 @@ use teamy_broker::sdk::Client;
 async fn main() -> eyre::Result<()> {
     let args: Vec<_> = env::args().skip(1).collect();
     eyre::ensure!(
-        args.len() == 2 && args[1].starts_with(r"\\.\pipe\teamy-broker-test-"),
+        args.len() == 2 && args[1].starts_with(&identity::isolated_endpoint("teamy-broker-test-")?),
         "isolated synthetic endpoint required"
     );
     let client = Client::new(Some(args[0].clone().into()))?

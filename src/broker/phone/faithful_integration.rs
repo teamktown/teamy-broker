@@ -5,6 +5,7 @@ use crate::broker::mobile_dummy::storage::DummyMemoryStorage;
 use crate::broker::native_approval::NativeApproval;
 use crate::broker::phone_control_session;
 use crate::platform::approval_preview_capture;
+use crate::platform::identity;
 use crate::platform::pipe_security;
 use crate::protocol::CAPABILITIES;
 use crate::protocol::Hello;
@@ -156,7 +157,9 @@ async fn faithful_listener_android_two_minute_delay() -> eyre::Result<()> {
         "native comparison must remain open"
     );
     events.record("two_minute_native_wait_complete");
-    let endpoint = format!(r"\\.\pipe\faithful-pairing-test-{}", uuid::Uuid::new_v4());
+    let endpoint =
+        identity::isolated_endpoint(&format!("faithful-pairing-test-{}", uuid::Uuid::new_v4()))
+            .unwrap();
     let mut pipe = pipe_security::create(&endpoint, true)?;
     let c = Arc::clone(&controller);
     let dispatch = tokio::spawn(async move {

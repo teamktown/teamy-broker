@@ -17,6 +17,7 @@ use teamy_broker::broker::phone::tailnet::PORT;
 use teamy_broker::broker::phone::tailnet::TailnetPeer;
 use teamy_broker::broker::server;
 use teamy_broker::paths::AppHome;
+use teamy_broker::platform::identity;
 use teamy_broker::protocol::wire;
 use teamy_broker::sdk::Client;
 use teamy_broker_handoff::binding::Binding;
@@ -67,7 +68,9 @@ async fn tls_poll_submit_completes_existing_sdk_consumer_and_rejects_replay() {
         }),
         Arc::new(mobile_dummy::storage::DummyMemoryStorage),
     ));
-    let endpoint = format!(r"\\.\pipe\teamy-broker-tls-test-{}", uuid::Uuid::new_v4());
+    let endpoint =
+        identity::isolated_endpoint(&format!("teamy-broker-tls-test-{}", uuid::Uuid::new_v4()))
+            .unwrap();
     let server_endpoint = endpoint.clone();
     let ipc = tokio::spawn(async move {
         server::serve_at(

@@ -8,6 +8,7 @@ use crate::broker::mobile_dummy;
 use crate::broker::phone::config::JavaExecutablePath;
 use crate::broker::server;
 use crate::broker::shared_preview::SharedPreviewHub;
+use crate::platform::identity;
 use crate::protocol::ApprovalPreviewDisposition;
 use crate::protocol::SharedPreviewSnapshot;
 use crate::protocol::wire as protocol_wire;
@@ -93,6 +94,10 @@ async fn confirmed_workers(until: Instant) -> eyre::Result<(JavaPairingWorker, J
     Ok((desktop, phone))
 }
 #[tokio::test]
+#[cfg_attr(
+    target_os = "linux",
+    ignore = "phone pairing is not supported on Linux"
+)]
 async fn paired_loopback_socket_completes_isolated_sdk_consumer_and_purge() -> eyre::Result<()> {
     let until = Instant::now() + Duration::from_secs(20);
     let (mut desktop, mut phone) = confirmed_workers(until).await?;
@@ -120,10 +125,11 @@ async fn paired_loopback_socket_completes_isolated_sdk_consumer_and_purge() -> e
         Arc::new(mobile_dummy::approval::MobileDummyApproval { queue }),
         Arc::new(mobile_dummy::storage::DummyMemoryStorage),
     ));
-    let endpoint = format!(
-        r"\\.\pipe\teamy-broker-paired-test-{}",
+    let endpoint = identity::isolated_endpoint(&format!(
+        "teamy-broker-paired-test-{}",
         uuid::Uuid::new_v4()
-    );
+    ))
+    .unwrap();
     let server_endpoint = endpoint.clone();
     let ipc = tokio::spawn(async move {
         server::serve_at(
@@ -190,6 +196,10 @@ async fn paired_loopback_socket_completes_isolated_sdk_consumer_and_purge() -> e
 }
 
 #[tokio::test]
+#[cfg_attr(
+    target_os = "linux",
+    ignore = "phone pairing is not supported on Linux"
+)]
 async fn authenticated_preview_bridge_reconciles_and_rejects_stale_decisions() -> eyre::Result<()> {
     let until = Instant::now() + Duration::from_secs(20);
     let (mut desktop, mut phone) = confirmed_workers(until).await?;
@@ -207,10 +217,11 @@ async fn authenticated_preview_bridge_reconciles_and_rejects_stale_decisions() -
         }),
         Arc::new(mobile_dummy::storage::DummyMemoryStorage),
     ));
-    let endpoint = format!(
-        r"\\.\pipe\teamy-broker-preview-bridge-test-{}",
+    let endpoint = identity::isolated_endpoint(&format!(
+        "teamy-broker-preview-bridge-test-{}",
         uuid::Uuid::new_v4()
-    );
+    ))
+    .unwrap();
     let server_endpoint = endpoint.clone();
     let ipc = tokio::spawn(async move {
         server::serve_at(

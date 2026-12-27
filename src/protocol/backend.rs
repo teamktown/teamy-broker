@@ -19,6 +19,18 @@ impl fmt::Debug for Backend {
     }
 }
 impl Backend {
+    /// Reject a storage choice that this platform cannot protect, before anyone is asked to approve it.
+    /// # Errors
+    ///
+    /// Returns an error for persistent backends on Linux. There is no fallback to another backend.
+    pub fn require_supported(&self) -> eyre::Result<()> {
+        #[cfg(target_os = "linux")]
+        eyre::ensure!(
+            *self == Self::Memory,
+            "persistent lease storage is not supported on Linux"
+        );
+        Ok(())
+    }
     /// # Errors
     ///
     /// Returns an error on invalid configuration, expired leases, denial, or failed I/O.

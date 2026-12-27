@@ -3,7 +3,9 @@ use crate::broker::preferences::PreferencesSource;
 use crate::broker::preferences::USER_PREFERENCES_FILE_NAME;
 use std::env;
 use std::fs;
+#[cfg(windows)]
 use std::fs::OpenOptions;
+#[cfg(windows)]
 use std::os::windows::fs::OpenOptionsExt;
 use uuid::Uuid;
 
@@ -168,6 +170,7 @@ fn invalid_preferences_fail_show_validate_set_and_recover_via_full_reset() {
     assert!(!fixture.file().exists());
 }
 
+#[cfg(windows)]
 #[test]
 fn failed_atomic_replacement_preserves_original_and_cleans_staging() {
     let fixture = HomeFixture::new();
@@ -249,13 +252,17 @@ fn locked_file_and_invalid_documents_have_distinct_errors() {
         fs::write(fixture.file(), invalid).unwrap();
         assert_eq!(failure(), PreferencesError::InvalidPreferences);
     }
-    let _locked = OpenOptions::new()
-        .read(true)
-        .share_mode(0)
-        .open(fixture.file())
-        .unwrap();
-    assert!(matches!(
-        failure(),
-        PreferencesError::ReadFailed | PreferencesError::AccessDenied
-    ));
+    // Linux has no mandatory file locks, so only Windows can make a readable file unavailable.
+    #[cfg(windows)]
+    {
+        let _locked = OpenOptions::new()
+            .read(true)
+            .share_mode(0)
+            .open(fixture.file())
+            .unwrap();
+        assert!(matches!(
+            failure(),
+            PreferencesError::ReadFailed | PreferencesError::AccessDenied
+        ));
+    }
 }

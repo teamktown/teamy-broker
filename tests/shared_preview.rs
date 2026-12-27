@@ -1,5 +1,6 @@
 use teamy_broker::broker::mobile_dummy;
 use teamy_broker::broker::server;
+use teamy_broker::platform::identity;
 use tokio::time;
 #[path = "support/fake_adapter.rs"]
 mod fake_adapter;
@@ -27,10 +28,11 @@ async fn resident_ipc_reconciles_shared_decisions_without_provider_storage_or_le
         )),
         Arc::<fake_storage::FakeStorage>::clone(&storage),
     ));
-    let endpoint = format!(
-        r"\\.\pipe\teamy-broker-shared-preview-test-{}",
+    let endpoint = identity::isolated_endpoint(&format!(
+        "teamy-broker-shared-preview-test-{}",
         uuid::Uuid::new_v4()
-    );
+    ))
+    .unwrap();
     let server = tokio::spawn({
         let engine = Arc::clone(&engine);
         let endpoint = endpoint.clone();

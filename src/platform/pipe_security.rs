@@ -1,14 +1,20 @@
 use std::mem;
+use std::os::windows::io::AsRawHandle;
 use std::ptr;
 use tokio::net::windows::named_pipe::NamedPipeServer;
 use tokio::net::windows::named_pipe::ServerOptions;
 use windows_sys::Win32::Foundation::LocalFree;
 use windows_sys::Win32::Security::Authorization::ConvertStringSecurityDescriptorToSecurityDescriptorW;
 use windows_sys::Win32::Security::SECURITY_ATTRIBUTES;
+use windows_sys::Win32::System::Pipes::GetNamedPipeClientProcessId;
+
+/// One server instance of the current user's local broker endpoint.
+pub type PipeServer = NamedPipeServer;
+
 /// # Errors
 ///
 /// Returns an error on invalid configuration, expired leases, denial, or failed I/O.
-pub fn create(endpoint: &str, first: bool) -> eyre::Result<NamedPipeServer> {
+pub fn create(endpoint: &str, first: bool) -> eyre::Result<PipeServer> {
     tracing::debug!(phase = "pipe-owner-query", "Broker pipe setup");
     let sddl = super::identity::wide(&format!("D:P(A;;GA;;;{})", super::identity::sid()?));
     tracing::debug!(phase = "acl-create", "Broker pipe setup");
@@ -47,4 +53,16 @@ pub fn create(endpoint: &str, first: bool) -> eyre::Result<NamedPipeServer> {
         "Broker pipe setup"
     );
     Ok(result?)
+}
+
+/// Process ID of the connected client, reported by the operating system.
+/// # Errors
+///
+/// Returns an error when the pipe is not connected or its client cannot be identified.
+pub fn client_process_id(pipe: &PipeServer) -> eyre::Result<u32> {
+    let mut pid = 0;
+    // SAFETY: pipe owns a connected live named-pipe handle; PID output is writable.
+    let result = unsafe { GetNamedPipeClientProcessId(pipe.as_raw_handle().cast(), &raw mut pid) };
+    eyre::ensure!(result != 0, "peer identity unavailable");
+    Ok(pid)
 }

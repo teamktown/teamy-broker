@@ -35,7 +35,7 @@ impl CredentialPermission {
     pub fn live(&self) -> bool {
         self.until > Instant::now()
     }
-    #[cfg(test)]
+    #[cfg(all(test, windows))]
     pub(crate) fn expire_for_test(&mut self) {
         self.until = Instant::now();
     }

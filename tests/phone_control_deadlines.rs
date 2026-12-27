@@ -1,6 +1,7 @@
 use std::iter;
 use std::time::Duration;
 use teamy_broker::broker::synthetic_credential_fixture;
+use teamy_broker::platform::identity;
 use teamy_broker::platform::pipe_security;
 use teamy_broker::protocol::CAPABILITIES;
 use teamy_broker::protocol::Hello;
@@ -15,10 +16,11 @@ use tokio::sync::oneshot;
 use tokio::time;
 
 async fn stalled_exchange(authorize: bool, response: u8) {
-    let endpoint = format!(
-        r"\\.\pipe\teamy-phone-control-test-{}",
+    let endpoint = identity::isolated_endpoint(&format!(
+        "teamy-phone-control-test-{}",
         uuid::Uuid::new_v4()
-    );
+    ))
+    .unwrap();
     let mut pipe = pipe_security::create(&endpoint, true).unwrap();
     let (seen, wait) = oneshot::channel();
     let server = tokio::spawn(async move {

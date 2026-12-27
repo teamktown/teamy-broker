@@ -11,7 +11,7 @@ use crate::broker::phone::pairing_confirmation::Attempt;
 use crate::broker::phone::tailnet::TailnetPeer;
 use crate::protocol::phone_status::PhoneFailureCategory;
 use crate::protocol::phone_status::PhonePhase;
-#[cfg(test)]
+#[cfg(all(test, windows))]
 use std::net::SocketAddr;
 use std::path::Path;
 use std::sync::Arc;
@@ -52,7 +52,7 @@ async fn handshake(
     };
     confirmation.stage(PhonePhase::PairingComparison);
     let mut prompt = task::spawn_blocking(move || show_persistent(&state));
-    #[cfg(test)]
+    #[cfg(all(test, windows))]
     confirmation.event("comparison_peek_started");
     let mut peek = [0; 1];
     let agreed = tokio::select! {
@@ -60,19 +60,19 @@ async fn handshake(
         result = socket.peek(&mut peek) => {
             match result {
                 Ok(0) => {
-                    #[cfg(test)]
+                    #[cfg(all(test, windows))]
                     confirmation.event("peek_eof");
                     confirmation.failure(PhoneFailureCategory::ReadClosed);
                     eyre::bail!("pairing peer closed");
                 }
                 Err(ref error) => {
-                    #[cfg(test)]
+                    #[cfg(all(test, windows))]
                     confirmation.event("peek_error");
                     confirmation.transport_failure(error);
                     eyre::bail!("pairing peer transport");
                 }
                 Ok(_) => {
-                    #[cfg(test)]
+                    #[cfg(all(test, windows))]
                     confirmation.event("peek_peer_data");
                 }
             }
@@ -158,7 +158,7 @@ async fn persistent_core(
     })
 }
 
-#[cfg(test)]
+#[cfg(all(test, windows))]
 pub(crate) async fn accept_test_loopback_socket(
     socket: TcpStream,
     peer: SocketAddr,

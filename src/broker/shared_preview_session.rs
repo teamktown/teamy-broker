@@ -1,3 +1,4 @@
+use crate::platform::pipe_security::PipeServer;
 use crate::protocol::ApprovalPreviewDisposition;
 use crate::protocol::Hello;
 use crate::protocol::Request;
@@ -5,10 +6,9 @@ use crate::protocol::Response;
 use crate::protocol::SharedPreviewState;
 use crate::protocol::{self};
 use std::time::Duration;
-use tokio::net::windows::named_pipe::NamedPipeServer;
 use tokio::time;
 pub(super) async fn execute(
-    pipe: &mut NamedPipeServer,
+    pipe: &mut PipeServer,
     peer: &Hello,
     request: &Request,
 ) -> eyre::Result<()> {

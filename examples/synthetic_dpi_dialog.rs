@@ -1,21 +1,38 @@
 //! Standalone non-credential `TaskDialog` DPI smoke test. No broker or backend access.
+#[cfg(windows)]
 use std::env;
+#[cfg(windows)]
 use std::ffi;
+#[cfg(windows)]
 use std::io;
+#[cfg(windows)]
 use std::io::Write;
+#[cfg(windows)]
 use std::mem;
+#[cfg(windows)]
 use std::ptr;
 #[cfg(windows)]
+#[cfg(windows)]
 use windows_sys::Win32::Foundation::HWND;
+#[cfg(windows)]
 use windows_sys::Win32::UI::Controls::TASKDIALOGCONFIG;
+#[cfg(windows)]
 use windows_sys::Win32::UI::Controls::TDCBF_CLOSE_BUTTON;
+#[cfg(windows)]
 use windows_sys::Win32::UI::Controls::TDF_CALLBACK_TIMER;
+#[cfg(windows)]
 use windows_sys::Win32::UI::Controls::TaskDialogIndirect;
+#[cfg(windows)]
 use windows_sys::Win32::UI::WindowsAndMessaging::SWP_NOACTIVATE;
+#[cfg(windows)]
 use windows_sys::Win32::UI::WindowsAndMessaging::SWP_NOSIZE;
+#[cfg(windows)]
 use windows_sys::Win32::UI::WindowsAndMessaging::SWP_NOZORDER;
+#[cfg(windows)]
 use windows_sys::Win32::UI::WindowsAndMessaging::SendMessageW;
+#[cfg(windows)]
 use windows_sys::Win32::UI::WindowsAndMessaging::SetWindowPos;
+#[cfg(windows)]
 use windows_sys::Win32::UI::WindowsAndMessaging::WM_USER;
 
 #[cfg(windows)]

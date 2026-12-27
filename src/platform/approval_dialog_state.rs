@@ -41,6 +41,10 @@ impl ApprovalDialogState {
         false
     }
     /// Cancellation and the hard deadline always precede presentation work.
+    #[cfg_attr(
+        all(target_os = "linux", not(test)),
+        expect(dead_code, reason = "The Linux window has no separate attention step")
+    )]
     pub fn on_timer(&self, milliseconds: usize, attention: impl FnOnce()) -> bool {
         if self.should_close(milliseconds) {
             return true;

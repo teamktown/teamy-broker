@@ -15,7 +15,9 @@ use crate::broker::synthetic_credential_fixture;
 use crate::broker::synthetic_credential_fixture::INPUT;
 use crate::broker::synthetic_credential_fixture::PROVIDER;
 use crate::broker::work_guard::WorkGuard;
+use crate::platform::identity;
 use crate::platform::pipe_security;
+use crate::platform::pipe_security::PipeServer;
 use crate::protocol::AcquireRequest;
 use crate::protocol::ApprovalPreviewDisposition;
 use crate::protocol::Backend;
@@ -61,7 +63,6 @@ use tokio::io::AsyncWriteExt;
 use tokio::io::DuplexStream;
 use tokio::net::TcpListener;
 use tokio::net::TcpStream;
-use tokio::net::windows::named_pipe::NamedPipeServer;
 use tokio::sync::oneshot;
 use tokio::task;
 use tokio::task::JoinHandle;
@@ -782,10 +783,11 @@ async fn typed_fixture_ipc_rejects_missing_expired_consumed_grants_and_ignores_l
     )?;
     let cache_id = cached.id.clone();
     engine.leases.lock().await.insert(cache_id.clone(), cached);
-    let endpoint = format!(
-        r"\\.\pipe\teamy-broker-test-fixture-{}",
+    let endpoint = identity::isolated_endpoint(&format!(
+        "teamy-broker-test-fixture-{}",
         uuid::Uuid::new_v4()
-    );
+    ))
+    .unwrap();
     let client = Client::new(None)?.with_endpoint(endpoint.clone());
     let serving = Arc::clone(&engine);
     let stop = teamy_cancellation::CancellationToken::new();
@@ -1142,12 +1144,14 @@ fn acquisition_boundary_pins_generation_window_attempt() {
     c.revoke().unwrap();
 }
 
-fn isolated_pair_pipe() -> (String, NamedPipeServer) {
-    let endpoint = format!(r"\\.\pipe\teamy-pairing-test-{}", uuid::Uuid::new_v4());
+fn isolated_pair_pipe() -> (String, PipeServer) {
+    let endpoint =
+        identity::isolated_endpoint(&format!("teamy-pairing-test-{}", uuid::Uuid::new_v4()))
+            .unwrap();
     let pipe = pipe_security::create(&endpoint, true).unwrap();
     (endpoint, pipe)
 }
-async fn pair_pipe_hello(pipe: &mut NamedPipeServer) {
+async fn pair_pipe_hello(pipe: &mut PipeServer) {
     pipe.connect().await.unwrap();
     wire::write(
         pipe,

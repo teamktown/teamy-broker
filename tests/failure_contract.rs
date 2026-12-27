@@ -1,4 +1,5 @@
 use std::time::Duration;
+use teamy_broker::platform::identity;
 use teamy_broker::platform::pipe_security;
 use teamy_broker::protocol::Request;
 use teamy_broker::protocol::wire;
@@ -28,7 +29,9 @@ async fn user_denial_timeout_and_upstream_failure_are_distinct_typed_redacted_ip
         (FailureKind::ApprovalTimedOut, false, true, false),
         (FailureKind::UpstreamReadFailed, false, false, true),
     ] {
-        let endpoint = format!(r"\\.\pipe\teamy-broker-test-{}", uuid::Uuid::new_v4());
+        let endpoint =
+            identity::isolated_endpoint(&format!("teamy-broker-test-{}", uuid::Uuid::new_v4()))
+                .unwrap();
         let adapter = Arc::new(FakeAdapter {
             fail: upstream,
             ..Default::default()
@@ -95,7 +98,9 @@ fn typed_error_roundtrip_and_version_and_capability_compatibility_fail_closed() 
 #[tokio::test]
 async fn v1_or_missing_typed_error_capability_rejects_before_autostart() {
     for old_version in [true, false] {
-        let endpoint = format!(r"\\.\pipe\teamy-broker-test-{}", uuid::Uuid::new_v4());
+        let endpoint =
+            identity::isolated_endpoint(&format!("teamy-broker-test-{}", uuid::Uuid::new_v4()))
+                .unwrap();
         let mut pipe = pipe_security::create(&endpoint, true).unwrap();
         let peer = tokio::spawn(async move {
             pipe.connect().await.unwrap();
@@ -126,7 +131,9 @@ async fn v1_or_missing_typed_error_capability_rejects_before_autostart() {
 
 #[tokio::test]
 async fn invalid_peer_failure_payload_cannot_leak_into_sdk_errors() {
-    let endpoint = format!(r"\\.\pipe\teamy-broker-test-{}", uuid::Uuid::new_v4());
+    let endpoint =
+        identity::isolated_endpoint(&format!("teamy-broker-test-{}", uuid::Uuid::new_v4()))
+            .unwrap();
     let mut pipe = pipe_security::create(&endpoint, true).unwrap();
     let peer = tokio::spawn(async move {
         pipe.connect().await.unwrap();

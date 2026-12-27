@@ -1,3 +1,4 @@
+use teamy_broker::platform::identity;
 use teamy_broker::platform::pipe_security;
 use teamy_broker::protocol::CAPABILITIES;
 use teamy_broker::protocol::Hello;
@@ -23,7 +24,9 @@ use teamy_cancellation::CancellationToken;
 
 #[tokio::test]
 async fn ipc_status_stays_responsive_and_guarded_stop_rechecks_current_work() {
-    let endpoint = format!(r"\\.\pipe\teamy-broker-test-{}", uuid::Uuid::new_v4());
+    let endpoint =
+        identity::isolated_endpoint(&format!("teamy-broker-test-{}", uuid::Uuid::new_v4()))
+            .unwrap();
     let release = Arc::new(Notify::new());
     let approval = Arc::new(FakeApproval {
         dialog: true,
@@ -111,7 +114,9 @@ fn legacy_status_defaults_to_unknown_and_protocol_compatibility_is_preserved() {
 
 #[tokio::test]
 async fn safe_stop_never_sends_shutdown_to_a_legacy_server() {
-    let endpoint = format!(r"\\.\pipe\teamy-broker-test-{}", uuid::Uuid::new_v4());
+    let endpoint =
+        identity::isolated_endpoint(&format!("teamy-broker-test-{}", uuid::Uuid::new_v4()))
+            .unwrap();
     let mut pipe = pipe_security::create(&endpoint, true).unwrap();
     let server = tokio::spawn(async move {
         pipe.connect().await.unwrap();

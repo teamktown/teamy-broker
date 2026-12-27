@@ -2,6 +2,8 @@ use crate::platform::cache_reader;
 use crate::platform::detached_process;
 use crate::platform::identity;
 use crate::platform::interactive_desktop;
+use crate::platform::pipe_client;
+use crate::platform::pipe_client::PipeClient;
 use crate::platform::user_setup;
 use crate::protocol::Hello;
 use crate::protocol::Request;
@@ -15,12 +17,13 @@ use std::path::Path;
 use std::path::PathBuf;
 use std::time::Duration;
 use std::time::Instant;
-use tokio::net::windows::named_pipe::ClientOptions;
-use tokio::net::windows::named_pipe::NamedPipeClient;
 use tokio::time::sleep;
 use tokio::time::timeout;
 
+#[cfg(windows)]
 const BROKER_EXECUTABLE_NAME: &str = "teamy-broker.exe";
+#[cfg(target_os = "linux")]
+const BROKER_EXECUTABLE_NAME: &str = "teamy-broker";
 
 #[derive(Clone)]
 enum AutostartMode {
@@ -59,7 +62,7 @@ impl Client {
         })
     }
 
-    /// Enable automatic discovery and detached startup of `teamy-broker.exe` when not running.
+    /// Enable automatic discovery and detached startup of the `teamy-broker` executable when not running.
     ///
     /// If a compatible broker is already listening on the endpoint, it is reused without
     /// searching `PATH`.
@@ -78,13 +81,13 @@ impl Client {
         })
     }
 
-    /// Locate an installed `teamy-broker.exe` alongside the current executable or on `PATH`.
+    /// Locate an installed the `teamy-broker` executable alongside the current executable or on `PATH`.
     ///
     /// Relative `PATH` entries are skipped so the current working directory cannot hijack startup.
     ///
     /// # Errors
     ///
-    /// Returns an error when no absolute `teamy-broker.exe` file can be located.
+    /// Returns an error when no absolute the `teamy-broker` executable file can be located.
     pub fn discover_executable() -> eyre::Result<PathBuf> {
         let current_exe = env::current_exe().ok();
         let path_var = env::var_os("PATH");
@@ -123,11 +126,11 @@ impl Client {
         &self,
         start: bool,
         require_capability: Option<&str>,
-    ) -> eyre::Result<NamedPipeClient> {
+    ) -> eyre::Result<PipeClient> {
         timeout(self.readiness, async {
             let mut attempted = false;
             loop {
-                match ClientOptions::new().open(&self.endpoint) {
+                match pipe_client::open(&self.endpoint).await {
                     Ok(mut pipe) => {
                         let hello: Hello = protocol::wire::read(&mut pipe)
                             .await
@@ -161,8 +164,8 @@ impl Client {
                         protocol::wire::write(&mut pipe, &peer).await?;
                         return Ok(pipe);
                     }
-                    Err(e) if matches!(e.raw_os_error(), Some(2 | 231)) => {
-                        if e.raw_os_error() == Some(2) && start && !attempted {
+                    Err(e) if pipe_client::is_absent(&e) || pipe_client::is_busy(&e) => {
+                        if pipe_client::is_absent(&e) && start && !attempted {
                             let exe = self.resolve_autostart_executable()?;
                             if !self.custom_endpoint {
                                 preflight_production_autostart()?;
@@ -170,7 +173,7 @@ impl Client {
                             detached_process::spawn(&exe, &self.start_arguments)?;
                             attempted = true;
                         }
-                        if !start && e.raw_os_error() == Some(2) {
+                        if !start && pipe_client::is_absent(&e) {
                             eyre::bail!("broker unavailable");
                         }
                         sleep(Duration::from_millis(25)).await;
@@ -203,6 +206,7 @@ impl Client {
         fixture: bool,
     ) -> eyre::Result<super::Secret> {
         request.validate()?;
+        request.backend.require_supported()?;
         let started = Instant::now();
         timeout(self.request_timeout, async {
             let mut pipe = self
@@ -267,6 +271,7 @@ impl Client {
         lease_id: String,
     ) -> eyre::Result<super::Secret> {
         backend.validate()?;
+        backend.require_supported()?;
         eyre::ensure!(
             backend != protocol::Backend::Memory,
             "explicit persistent provider required"
@@ -339,7 +344,7 @@ impl Client {
     ///
     /// # Errors
     ///
-    /// Returns an error if autostart is disabled or `teamy-broker.exe` cannot be located,
+    /// Returns an error if autostart is disabled or the `teamy-broker` executable cannot be located,
     /// first-time setup or interactive desktop preflight fails, an incompatible broker is running,
     /// or the daemon does not become ready before the readiness deadline.
     pub async fn ensure_running(&self) -> eyre::Result<protocol::Status> {
@@ -385,8 +390,8 @@ impl Client {
         self.control(Request::control(operation, None)).await?;
         let deadline = Instant::now() + self.readiness;
         loop {
-            match ClientOptions::new().open(&self.endpoint) {
-                Err(e) if e.raw_os_error() == Some(2) => return Ok(()),
+            match pipe_client::open(&self.endpoint).await {
+                Err(e) if pipe_client::is_absent(&e) => return Ok(()),
                 _ => {
                     eyre::ensure!(
                         Instant::now() < deadline,
@@ -443,7 +448,7 @@ fn preflight_production_autostart() -> eyre::Result<()> {
 }
 
 fn connection_error(error: &io::Error) -> eyre::Report {
-    if error.raw_os_error() == Some(5) {
+    if pipe_client::is_access_denied(error) {
         eyre::eyre!("broker access denied")
     } else {
         eyre::eyre!("broker connection failed")
@@ -452,6 +457,7 @@ fn connection_error(error: &io::Error) -> eyre::Report {
 
 #[cfg(test)]
 mod connection_error_tests {
+    use crate::platform::pipe_client;
     use std::env;
     use std::fs;
     use std::io;
@@ -461,7 +467,10 @@ mod connection_error_tests {
     #[test]
     fn access_denied_is_distinct_and_other_io_payloads_are_redacted() {
         assert_eq!(
-            super::connection_error(&io::Error::from_raw_os_error(5)).to_string(),
+            super::connection_error(&io::Error::from_raw_os_error(
+                pipe_client::ACCESS_DENIED_CODE
+            ))
+            .to_string(),
             "broker access denied"
         );
         assert_eq!(

@@ -1,5 +1,6 @@
 use super::cancel_guard::CancelGuard;
 use super::engine::Engine;
+use crate::platform::pipe_security::PipeServer;
 use crate::protocol::APPROVAL_PREVIEW_CAPABILITY;
 use crate::protocol::FailureKind;
 use crate::protocol::Hello;
@@ -9,10 +10,9 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 use tokio::io::AsyncReadExt;
-use tokio::net::windows::named_pipe::NamedPipeServer;
 use tokio::time;
 pub(super) async fn execute(
-    pipe: &mut NamedPipeServer,
+    pipe: &mut PipeServer,
     engine: &Engine,
     peer: &Hello,
 ) -> eyre::Result<()> {

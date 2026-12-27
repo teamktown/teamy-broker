@@ -5,14 +5,15 @@ use std::ffi::OsString;
 use std::process::ExitCode;
 use std::time::Duration;
 use teamy_broker::broker::failure_message;
+use teamy_broker::platform::identity;
 use teamy_broker::platform::pipe_security;
+use teamy_broker::platform::pipe_security::PipeServer;
 use teamy_broker::protocol::Hello;
 use teamy_broker::protocol::Request;
 use teamy_broker::protocol::Response;
 use teamy_broker::protocol::Status;
 use teamy_broker::protocol::{self};
 use teamy_broker::sdk::Client;
-use tokio::net::windows::named_pipe::NamedPipeServer;
 use tokio::runtime::Builder;
 use tokio::time::timeout;
 
@@ -29,10 +30,10 @@ fn main() -> ExitCode {
 fn run() -> eyre::Result<ExitCode> {
     require_status_arguments(env::args_os().skip(1).collect())?;
     let runtime = Builder::new_multi_thread().enable_all().build()?;
-    let endpoint = format!(
-        r"\\.\pipe\teamy-broker-test-logging-{}",
+    let endpoint = identity::isolated_endpoint(&format!(
+        "teamy-broker-test-logging-{}",
         uuid::Uuid::new_v4()
-    );
+    ))?;
     let client = Client::new(None)?.with_endpoint(endpoint.clone());
     let pipe = {
         let _runtime = runtime.enter();
@@ -81,7 +82,7 @@ fn require_status_arguments(mut args: Vec<OsString>) -> eyre::Result<()> {
     Ok(())
 }
 
-async fn serve_status(mut pipe: NamedPipeServer) -> eyre::Result<()> {
+async fn serve_status(mut pipe: PipeServer) -> eyre::Result<()> {
     pipe.connect().await?;
     let hello = Hello {
         version: protocol::VERSION,

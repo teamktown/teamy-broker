@@ -79,6 +79,20 @@ pub fn sid() -> eyre::Result<String> {
 pub fn endpoint() -> eyre::Result<String> {
     Ok(format!(r"\\.\pipe\teamy-broker-v1-{}", sid()?))
 }
+/// Endpoint for one isolated test or synthetic fixture, never the resident broker's own endpoint.
+/// # Errors
+///
+/// Returns an error if the platform's private endpoint location is unavailable.
+pub fn isolated_endpoint(name: &str) -> eyre::Result<String> {
+    eyre::ensure!(
+        !name.is_empty()
+            && name
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-'),
+        "invalid isolated endpoint name"
+    );
+    Ok(format!(r"\\.\pipe\{name}"))
+}
 #[must_use]
 pub fn wide(value: &str) -> Vec<u16> {
     value.encode_utf16().chain(Some(0)).collect()

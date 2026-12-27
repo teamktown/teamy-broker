@@ -13,6 +13,7 @@ use teamy_broker::broker::mobile_dummy::storage::DummyMemoryStorage;
 use teamy_broker::broker::mobile_dummy::{self};
 use teamy_broker::broker::phone::pairing::packet::Packet;
 use teamy_broker::broker::server;
+use teamy_broker::platform::identity;
 use teamy_broker::protocol::VERSION;
 use teamy_broker::protocol::wire as protocol_wire;
 use teamy_broker::sdk::Client;
@@ -182,10 +183,11 @@ async fn purge_epoch_prevents_an_approved_pending_request_from_granting() {
 #[tokio::test]
 async fn mobile_handoff_works_through_existing_sdk_and_isolated_named_pipe() {
     let (engine, queue, phone) = setup();
-    let endpoint = format!(
-        r"\\.\pipe\teamy-broker-mobile-test-{}",
+    let endpoint = identity::isolated_endpoint(&format!(
+        "teamy-broker-mobile-test-{}",
         uuid::Uuid::new_v4()
-    );
+    ))
+    .unwrap();
     let server_endpoint = endpoint.clone();
     let ipc = tokio::spawn(async move {
         server::serve_at(

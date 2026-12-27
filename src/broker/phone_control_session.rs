@@ -1,12 +1,12 @@
+use crate::platform::pipe_security::PipeServer;
 use crate::protocol::Hello;
 use crate::protocol::Request;
 use crate::protocol::Response;
 use crate::protocol::{self};
 use std::time::Duration;
-use tokio::net::windows::named_pipe::NamedPipeServer;
 use tokio::time;
 pub(super) async fn execute(
-    pipe: &mut NamedPipeServer,
+    pipe: &mut PipeServer,
     peer: &Hello,
     request: &Request,
 ) -> eyre::Result<()> {
@@ -14,7 +14,7 @@ pub(super) async fn execute(
     execute_with(pipe, peer, request, &controller).await
 }
 pub(crate) async fn execute_with(
-    pipe: &mut NamedPipeServer,
+    pipe: &mut PipeServer,
     peer: &Hello,
     request: &Request,
     controller: &super::phone::Controller,

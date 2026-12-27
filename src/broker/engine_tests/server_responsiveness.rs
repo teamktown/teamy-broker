@@ -1,5 +1,6 @@
 use super::*;
 use crate::broker::server::serve_at;
+use crate::platform::identity;
 use crate::sdk::Client;
 use teamy_cancellation::CancellationToken;
 use uuid::Uuid;
@@ -25,7 +26,9 @@ async fn new_ipc_status_clients_are_served_while_expiry_cleanup_is_blocked() {
         .deadline = Instant::now();
     drop(grant);
     storage.block_remove.store(true, Ordering::SeqCst);
-    let endpoint = format!(r"\\.\pipe\teamy-broker-maintenance-{}", Uuid::new_v4());
+    let endpoint =
+        identity::isolated_endpoint(&format!("teamy-broker-maintenance-{}", Uuid::new_v4()))
+            .unwrap();
     let token = CancellationToken::new();
     let serving = Arc::clone(&engine);
     let server_endpoint = endpoint.clone();

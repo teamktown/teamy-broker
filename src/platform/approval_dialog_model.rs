@@ -1,6 +1,7 @@
 use crate::broker::preferences::APPROVAL_DIALOG_TIMEOUT_SECONDS;
 use crate::broker::preferences::ApprovalCooldowns;
 use crate::broker::shared_preview::SharedPreview;
+use crate::protocol::ApprovalPreviewDisposition;
 use std::sync::atomic::Ordering;
 
 pub(crate) const APPROVE: i32 = 100;
@@ -31,6 +32,13 @@ pub(crate) struct ApprovalMetadataRow {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum BannerTone {
     Info,
+    #[cfg_attr(
+        target_os = "linux",
+        expect(
+            dead_code,
+            reason = "Desktop credential entry belongs to the phone flow, which Linux does not support"
+        )
+    )]
     Warning,
     Error,
 }
@@ -80,6 +88,13 @@ pub(crate) enum FocusTarget {
 /// Complete non-secret content model rendered by the custom approval window.
 #[derive(Debug, Clone)]
 pub(crate) struct ApprovalDialogSpec {
+    #[cfg_attr(
+        target_os = "linux",
+        expect(
+            dead_code,
+            reason = "The Linux window shows the mode through its notice text"
+        )
+    )]
     pub mode: ApprovalDialogMode,
     pub window_title: String,
     /// Shown only for non-default modes (test preview / synthetic fixture), never on normal requests.
@@ -90,7 +105,21 @@ pub(crate) struct ApprovalDialogSpec {
     pub initial_banner: Option<ApprovalStatusBanner>,
     pub approve_label: String,
     pub deny_label: String,
+    #[cfg_attr(
+        target_os = "linux",
+        expect(
+            dead_code,
+            reason = "Desktop credential entry belongs to the phone flow, which Linux does not support"
+        )
+    )]
     pub supply_label: String,
+    #[cfg_attr(
+        target_os = "linux",
+        expect(
+            dead_code,
+            reason = "Desktop credential entry belongs to the phone flow, which Linux does not support"
+        )
+    )]
     pub supply_hint: Option<String>,
     pub footer_note: String,
     pub show_supply_section: bool,
@@ -329,6 +358,28 @@ impl DialogUiState {
             changed = true;
         }
         changed
+    }
+}
+
+/// Map one finished window to its typed outcome. Only an explicit approval approves.
+pub(crate) fn disposition(
+    cancelled: bool,
+    timed_out: bool,
+    hresult: i32,
+    selected: i32,
+) -> ApprovalPreviewDisposition {
+    if cancelled {
+        ApprovalPreviewDisposition::Cancelled
+    } else if timed_out {
+        ApprovalPreviewDisposition::TimedOut
+    } else if hresult < 0 {
+        ApprovalPreviewDisposition::Unavailable
+    } else if selected == APPROVE {
+        ApprovalPreviewDisposition::ApprovedTest
+    } else if selected == DENY {
+        ApprovalPreviewDisposition::DeniedTest
+    } else {
+        ApprovalPreviewDisposition::Closed
     }
 }
 

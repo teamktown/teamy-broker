@@ -21,7 +21,9 @@ async fn listener_recreation_failure_drains_existing_client_work() {
         Arc::<FakeApproval>::clone(&approval),
         Arc::new(FakeStorage::default()),
     ));
-    let endpoint = format!(r"\\.\pipe\teamy-broker-listener-failure-{}", Uuid::new_v4());
+    let endpoint =
+        identity::isolated_endpoint(&format!("teamy-broker-listener-failure-{}", Uuid::new_v4()))
+            .unwrap();
     let serving = Arc::clone(&engine);
     let server_endpoint = endpoint.clone();
     let server = tokio::spawn(async move {

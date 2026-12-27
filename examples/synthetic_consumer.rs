@@ -1,6 +1,7 @@
 //! End-to-end isolated consumer using only synthetic credentials and injected approval.
 use std::env;
 use std::io;
+use teamy_broker::platform::identity;
 use tokio::task;
 #[path = "../tests/support/mod.rs"]
 mod support;
@@ -21,7 +22,8 @@ async fn main() -> eyre::Result<()> {
         provider == "teamy-broker",
         "synthetic example supports explicit teamy-broker memory only"
     );
-    let endpoint = format!(r"\\.\pipe\teamy-broker-test-{}", uuid::Uuid::new_v4());
+    let endpoint =
+        identity::isolated_endpoint(&format!("teamy-broker-test-{}", uuid::Uuid::new_v4()))?;
     let engine = Arc::new(Engine::new(
         Arc::new(support::fake_adapter::FakeAdapter::default()),
         Arc::new(support::fake_approval::FakeApproval::default()),

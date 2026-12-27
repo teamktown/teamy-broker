@@ -6,6 +6,7 @@ use std::panic;
 use teamy_broker::broker::engine::Engine;
 use teamy_broker::broker::native_approval::NativeApproval;
 use teamy_broker::broker::server;
+use teamy_broker::platform::identity;
 use tokio::runtime::Builder;
 #[path = "../tests/support/fake_adapter.rs"]
 mod fake_adapter;
@@ -22,7 +23,9 @@ fn main() -> eyre::Result<()> {
     }
     let endpoint = &args[0];
     let id = endpoint
-        .strip_prefix(r"\\.\pipe\teamy-broker-test-presentation-")
+        .strip_prefix(&identity::isolated_endpoint(
+            "teamy-broker-test-presentation-",
+        )?)
         .ok_or_else(|| eyre::eyre!("invalid isolated test endpoint"))?;
     uuid::Uuid::parse_str(id)
         .map_err(|_redacted_error| eyre::eyre!("invalid isolated test endpoint"))?;

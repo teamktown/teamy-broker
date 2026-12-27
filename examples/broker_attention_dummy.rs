@@ -16,7 +16,9 @@ use teamy_broker::platform::native_approval;
 use teamy_broker::protocol::AcquireRequest;
 use teamy_broker::protocol::Backend;
 use teamy_broker::protocol::FailureKind;
+#[cfg(windows)]
 use windows_sys::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+#[cfg(windows)]
 use windows_sys::Win32::UI::WindowsAndMessaging::GetWindowThreadProcessId;
 fn main() {
     panic::set_hook(Box::new(|_| {}));
@@ -50,12 +52,7 @@ fn run() -> eyre::Result<()> {
         ) {
             return;
         }
-        // SAFETY: Windows returns a public foreground HWND; no user content is read or acted on.
-        let hwnd = unsafe { GetForegroundWindow() };
-        let mut owner = 0;
-        // SAFETY: owner is live writable storage, and Windows validates the HWND.
-        unsafe { GetWindowThreadProcessId(hwnd, &raw mut owner) };
-        focused.store(owner == pid, Ordering::Release);
+        focused.store(foreground_process() == pid, Ordering::Release);
         if matches!(
             done_rx.recv_timeout(Duration::from_secs(19)),
             Err(RecvTimeoutError::Timeout)
@@ -86,4 +83,20 @@ fn run() -> eyre::Result<()> {
     );
     Write::write_all(&mut io::stdout().lock(), receipt.as_bytes())?;
     Ok(())
+}
+
+#[cfg(windows)]
+fn foreground_process() -> u32 {
+    // SAFETY: Windows returns a public foreground HWND; no user content is read or acted on.
+    let hwnd = unsafe { GetForegroundWindow() };
+    let mut owner = 0;
+    // SAFETY: owner is live writable storage, and Windows validates the HWND.
+    unsafe { GetWindowThreadProcessId(hwnd, &raw mut owner) };
+    owner
+}
+
+/// The Linux window leaves focus to the window manager, so there is nothing to observe here.
+#[cfg(target_os = "linux")]
+const fn foreground_process() -> u32 {
+    0
 }

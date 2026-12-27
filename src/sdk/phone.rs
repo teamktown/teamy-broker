@@ -1,4 +1,5 @@
 use super::Client;
+use crate::platform::pipe_client::PipeClient;
 use crate::protocol::PhoneStatus;
 use crate::protocol::Request;
 use crate::protocol::Response;
@@ -7,7 +8,6 @@ use crate::protocol::pairing_comparison::PairingConfirmationResult;
 use crate::protocol::pairing_comparison::PairingInspection;
 use crate::protocol::wire;
 use std::time::Duration;
-use tokio::net::windows::named_pipe::NamedPipeClient;
 use tokio::time::timeout;
 impl Client {
     /// # Errors
@@ -67,7 +67,7 @@ impl Client {
 }
 
 impl Client {
-    async fn pairing_pipe(&self, operation: &str, id: &str) -> eyre::Result<NamedPipeClient> {
+    async fn pairing_pipe(&self, operation: &str, id: &str) -> eyre::Result<PipeClient> {
         let request = Request::control(operation, Some(id.into()));
         request.validate()?;
         let mut pipe = self

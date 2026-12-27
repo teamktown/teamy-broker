@@ -26,7 +26,8 @@ pub use crate::protocol::PhoneStatus;
 pub use controller::Controller;
 pub use runtime::run;
 
-#[cfg(test)]
+// These fixtures need protected identity storage, which only Windows provides so far.
+#[cfg(all(test, windows))]
 mod faithful_integration;
-#[cfg(test)]
+#[cfg(all(test, windows))]
 mod tests;
