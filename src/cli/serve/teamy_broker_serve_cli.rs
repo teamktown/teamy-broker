@@ -7,10 +7,10 @@ use std::path::PathBuf;
 #[derive(Facet, Arbitrary, Debug, PartialEq)]
 #[facet(rename_all = "kebab-case")]
 pub struct ServeArgs {
-    /// Explicit path to 1Password CLI. Default resolves op.exe through PATH.
+    /// Explicit path to 1Password CLI. Default resolves op through PATH.
     #[facet(args::named)]
     pub op_executable: Option<String>,
-    /// Run without adding a Windows system tray icon.
+    /// Run without adding a system tray icon.
     #[facet(args::named, default)]
     pub no_tray: bool,
 }

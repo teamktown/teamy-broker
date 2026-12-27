@@ -6,6 +6,7 @@ use figue as args;
 use std::io;
 use std::io::Read;
 use std::io::Result as IoResult;
+#[cfg(windows)]
 use std::os::windows::io::AsRawHandle;
 use std::str;
 use std::sync::Arc;
@@ -15,7 +16,9 @@ use std::thread;
 use std::time::Duration;
 use std::time::Instant;
 use teamy_cancellation::CancellationToken;
+#[cfg(windows)]
 use windows::Win32::Foundation::HANDLE;
+#[cfg(windows)]
 use windows::Win32::System::IO::CancelSynchronousIo;
 use zeroize::Zeroizing;
 
@@ -75,9 +78,17 @@ fn read_code(
         expired |= started.elapsed() >= timeout;
         if expired || cancellation.is_cancelled() {
             stop.store(true, Ordering::Release);
+            // A blocked Linux read cannot be cancelled from another thread. The reader keeps no
+            // broker state, so leave it to end with its input or with this short-lived process.
+            #[cfg(target_os = "linux")]
+            {
+                crate::bail_if_cancelled(cancellation)?;
+                eyre::bail!("comparison input deadline");
+            }
             // SAFETY: JoinHandle owns this live thread handle until join below.
             // Cancellation is retried: ERROR_NOT_FOUND can mean the worker has
             // not entered ReadFile/ReadConsole yet, rather than that it finished.
+            #[cfg(windows)]
             let _ = unsafe { CancelSynchronousIo(HANDLE(worker.as_raw_handle())) };
         }
         thread::sleep(CANCELLATION_POLL);
@@ -113,7 +124,9 @@ fn read_line(reader: impl Read, stop: &AtomicBool) -> IoResult<Zeroizing<Vec<u8>
 mod tests {
     use super::*;
     use std::io::Cursor;
+    #[cfg(windows)]
     use std::io::PipeReader;
+    #[cfg(windows)]
     use std::sync::mpsc;
     #[test]
     fn stdin_bounds_and_newline_only() {
@@ -145,6 +158,7 @@ mod tests {
             .expect_err("expected rejection");
     }
 
+    #[cfg(windows)]
     #[test]
     fn cancellation_before_native_read_is_retried_and_worker_is_joined() {
         struct DelayedPipe {

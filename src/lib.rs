@@ -1,8 +1,8 @@
 use std::env;
 use std::ffi::OsString;
 use std::time::Instant;
-#[cfg(not(windows))]
-compile_error!("teamy-broker V1 supports Windows only");
+#[cfg(not(any(windows, target_os = "linux")))]
+compile_error!("teamy-broker supports Windows and Linux only");
 mod entrypoint;
 mod failure_record;
 pub use entrypoint::entrypoint;
@@ -180,12 +180,9 @@ pub(crate) fn run_cli(cli: Cli, client: Option<sdk::Client>) -> eyre::Result<()>
     result
 }
 
-#[cfg(windows)]
 pub mod broker;
-#[cfg(windows)]
 pub mod platform;
 pub mod protocol;
-#[cfg(windows)]
 pub mod sdk;
 
 #[cfg(test)]
@@ -195,11 +192,18 @@ extern crate self as teamy_broker;
 mod startup_contract_tests {
     use super::parse_arguments;
     use std::ffi::OsString;
+    #[cfg(target_os = "linux")]
+    use std::os::unix::ffi::OsStringExt;
+    #[cfg(windows)]
     use std::os::windows::ffi::OsStringExt;
 
     #[test]
     fn invalid_unicode_arguments_are_rejected_instead_of_discarded() {
-        let args = [OsString::from("status"), OsString::from_wide(&[0xd800])];
+        #[cfg(windows)]
+        let invalid = OsString::from_wide(&[0xd800]);
+        #[cfg(target_os = "linux")]
+        let invalid = OsString::from_vec(vec![0xff]);
+        let args = [OsString::from("status"), invalid];
         let error = parse_arguments(args).expect_err("invalid argv must fail");
         assert_eq!(error.to_string(), "invalid command line");
     }

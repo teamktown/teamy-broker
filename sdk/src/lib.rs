@@ -1,6 +1,6 @@
 //! Thin SDK: protocol + local IPC + lease-aware secret handoff. No op, dialogs, tracing subscriber, or CLI.
-#[cfg(not(windows))]
-compile_error!("teamy-broker V1 supports Windows only");
+#[cfg(not(any(windows, target_os = "linux")))]
+compile_error!("teamy-broker supports Windows and Linux only");
 #[path = "../../src/paths/mod.rs"]
 pub(crate) mod paths;
 pub mod platform;

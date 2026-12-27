@@ -3,7 +3,12 @@
 pub mod java_pairing_worker;
 pub mod packet;
 pub mod paired_socket;
+#[cfg(windows)]
 mod pairing_prompt;
+#[cfg(target_os = "linux")]
+#[path = "pairing_prompt_linux.rs"]
+mod pairing_prompt;
+#[cfg(windows)]
 mod pairing_prompt_context;
 mod pairing_prompt_state;
 pub(crate) mod pairing_runtime;

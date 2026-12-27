@@ -11,7 +11,7 @@ pub struct StartArgs {
     /// Explicit path to 1Password CLI. Default uses the path recorded during setup.
     #[facet(args::named)]
     pub op_executable: Option<String>,
-    /// Start without adding a Windows system tray icon.
+    /// Start without adding a system tray icon.
     #[facet(args::named, default)]
     pub no_tray: bool,
 }

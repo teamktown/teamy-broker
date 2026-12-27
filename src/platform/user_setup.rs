@@ -32,20 +32,25 @@ impl SetupError {
     pub const fn message(self) -> &'static str {
         match self {
             Self::NotCompleted => {
-                "First-time setup has not been completed for this Windows user; run `teamy-broker setup` from an interactive desktop terminal"
+                "First-time setup has not been completed for this user; run `teamy-broker setup` from an interactive desktop terminal"
             }
             Self::UserMismatch => {
-                "Broker setup record belongs to a different Windows user; run `teamy-broker setup` as this user from an interactive desktop terminal"
+                "Broker setup record belongs to a different user; run `teamy-broker setup` as this user from an interactive desktop terminal"
             }
             Self::InvalidSetupRecord => {
                 "Broker setup record is invalid or uses an unsupported schema; re-run `teamy-broker setup` from an interactive desktop terminal"
             }
+            #[cfg(windows)]
             Self::NonInteractiveDesktop => {
                 "Interactive Windows desktop (WinSta0\\Default) is required; isolated or non-interactive sessions cannot display approval dialogs — start `teamy-broker serve` from your interactive desktop"
             }
+            #[cfg(target_os = "linux")]
+            Self::NonInteractiveDesktop => {
+                "A graphical session on this machine (local X11 or XWayland DISPLAY) is required to show approval dialogs; start `teamy-broker serve` from a terminal on your desktop"
+            }
             Self::OpExecutableMissing => "1Password CLI executable path cannot be empty",
             Self::OpUnavailable => {
-                "1Password CLI (`op`) check failed; verify `op.exe` is installed and accessible before running `teamy-broker setup`"
+                "1Password CLI (`op`) check failed; verify it is installed and accessible before running `teamy-broker setup`"
             }
             Self::OpAccountsUnavailable => {
                 "No 1Password CLI desktop accounts detected (`op account list`); enable 1Password CLI desktop integration and re-run `teamy-broker setup`"

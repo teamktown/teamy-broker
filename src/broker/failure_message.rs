@@ -31,6 +31,15 @@ pub fn classify(error: &eyre::Report) -> &'static str {
             "Broker lacks guarded shutdown status; update it explicitly before stopping"
         }
         "broker unavailable" => "Broker is not running; start serve explicitly",
+        "private runtime directory unavailable" => {
+            "No private runtime directory; sign in normally so XDG_RUNTIME_DIR is owned by you with mode 0700"
+        }
+        "persistent lease storage is not supported on Linux" => {
+            "Persistent lease storage is not supported on Linux; select the memory backend"
+        }
+        "sign-in auto-start is not supported on Linux" => {
+            "Sign-in auto-start is not supported on Linux; start the broker from your desktop session"
+        }
         "broker access denied" => {
             "Access to the broker endpoint was denied; use an authorized execution context without weakening its ACL"
         }

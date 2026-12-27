@@ -36,7 +36,7 @@ use figue::{self as args};
 use global_args::GlobalArgs;
 use output::CliOutput;
 use teamy_cancellation::CancellationToken;
-/// Per-user Windows credential broker. Secrets are available only through the SDK's explicit acquisition API.
+/// Per-user credential broker. Secrets are available only through the SDK's explicit acquisition API.
 #[derive(Facet, Arbitrary, Debug)]
 pub struct Cli {
     #[facet(flatten)]

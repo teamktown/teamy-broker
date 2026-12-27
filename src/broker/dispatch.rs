@@ -8,6 +8,8 @@ use super::purge_scope::PurgeScope;
 use crate::platform::autostart;
 use crate::platform::detached_process;
 use crate::platform::interactive_desktop;
+#[cfg(target_os = "linux")]
+use crate::platform::process_hardening;
 use crate::platform::tray_console;
 use crate::platform::user_setup;
 use crate::platform::user_setup::SetupError;
@@ -218,6 +220,8 @@ async fn serve(
     if !no_tray {
         tray_console::detach_default_console_if_uninherited();
     }
+    #[cfg(target_os = "linux")]
+    process_hardening::apply()?;
     let op_executable = op_executable.unwrap_or_else(|| PathBuf::from(setup.op_executable));
     eyre::ensure!(
         !op_executable.as_os_str().is_empty(),

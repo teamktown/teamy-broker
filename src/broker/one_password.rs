@@ -10,6 +10,12 @@ use tokio::io::AsyncReadExt;
 use tokio::process::Command;
 use tokio::time;
 use zeroize::Zeroizing;
+/// 1Password CLI name resolved through `PATH` when no explicit path is selected.
+#[cfg(windows)]
+pub const DEFAULT_EXECUTABLE: &str = "op.exe";
+#[cfg(target_os = "linux")]
+pub const DEFAULT_EXECUTABLE: &str = "op";
+
 #[derive(Debug)]
 pub struct OnePassword {
     pub executable: PathBuf,

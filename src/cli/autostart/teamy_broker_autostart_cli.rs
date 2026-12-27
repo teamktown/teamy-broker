@@ -7,10 +7,10 @@ use figue::{self as args};
 #[derive(Facet, Arbitrary, Debug, PartialEq)]
 #[facet(rename_all = "kebab-case")]
 pub struct AutostartArgs {
-    /// Register teamy-broker to start automatically at Windows sign-in.
+    /// Register teamy-broker to start automatically at sign-in.
     #[facet(args::named, default)]
     pub enable: bool,
-    /// Remove teamy-broker from Windows sign-in auto-start.
+    /// Remove teamy-broker from sign-in auto-start.
     #[facet(args::named, default)]
     pub disable: bool,
 }

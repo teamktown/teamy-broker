@@ -8,13 +8,13 @@ use std::time::Duration;
 #[derive(Facet, Arbitrary, Debug, PartialEq)]
 #[repr(u8)]
 pub enum Command {
-    /// Perform interactive first-time setup for the current Windows user and verify 1Password CLI availability.
+    /// Perform interactive first-time setup for the current user and verify 1Password CLI availability.
     Setup(super::setup::SetupArgs),
-    /// Start the per-user broker detached in the background with a Windows system tray icon.
+    /// Start the per-user broker detached in the background with a system tray icon.
     Start(super::start::StartArgs),
     /// Run the per-user daemon (with system tray by default); requires first-time setup and the interactive desktop.
     Serve(super::serve::ServeArgs),
-    /// Enable, disable, or inspect automatic startup at Windows sign-in for the current user.
+    /// Enable, disable, or inspect automatic startup at sign-in for the current user.
     Autostart(super::autostart::AutostartArgs),
     /// Show, update, validate, or reset per-user broker preferences (such as approval button cooldowns).
     Config(super::config::ConfigArgs),
