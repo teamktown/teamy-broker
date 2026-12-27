@@ -6,6 +6,8 @@ Assets are returned credential bytes, approval intent, lease deadlines, and gene
 
 Same-user hostile code, spoofed UI, false claimed app names/destinations, administrator access, OS compromise, intentionally retained copies, external op invocations, upstream authorization revocation and paging/dumps are outside the guarantees. A named-pipe user ACL is useful access control but is not a defense against that same user's malware. Approval is not a secure-desktop confirmation.
 
+Linux keeps the same boundary with a user-only Unix socket and kernel peer credentials. Its X11 approval window can be read and driven by other programs on the same display. [Linux support](linux.md) lists each difference.
+
 Fail-closed cases include denied/timed-out/cancelled approval, disconnected consumers, invalid request shape, incompatible IPC, failed cleanup registration, stale storage generations, expired monotonic or wall-clock deadlines, and broker restart. Persistent tasks support late resume cleanup; logical expiration is enforced independently of task timing. A failed purge may leave physically stored encrypted bytes and a retry descriptor, while denying the removed lease.
 
 Review changes to native UI, pipe security, op arguments/environment, secret framing, persistence publication order, locking, task arguments and SDK deadlines together. Test with synthetic values only. A new operation must not become an arbitrary command proxy or a silent provider fallback.

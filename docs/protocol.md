@@ -1,6 +1,6 @@
 # Protocol V2
 
-Local Windows byte-mode named pipe `teamy-broker-v1-<current user SID>`. The DACL grants that user access; remote clients are rejected. First-instance creation guards startup, readiness and reconciliation against racing daemons. Each connected client uses one request and one response.
+Local Windows byte-mode named pipe `teamy-broker-v1-<current user SID>`. The DACL grants that user access; remote clients are rejected. First-instance creation guards startup, readiness and reconciliation against racing daemons. On Linux the same frames use a Unix stream socket; see [Linux support](linux.md). Each connected client uses one request and one response.
 
 Each metadata frame has a big-endian u32 UTF-8 JSON byte length, then JSON bytes, maximum 16 KiB. Server hello is first; client replies with hello. Both advertise exact version 2 and all required capabilities. Missing capabilities or a different version are errors. The instance ID is an opaque UUID, not item data.
 
