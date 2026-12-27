@@ -68,8 +68,18 @@ async fn idle_cached_lease_and_cleanup_reasons_are_distinct() {
         "grant handoff must remain tracked"
     );
     drop(grant);
-    let idle = status(&engine).await;
-    assert!(!idle.would_interrupt_operations);
+    // The publication worker reports itself finished just after it hands over the grant.
+    let idle = time::timeout(Duration::from_secs(2), async {
+        loop {
+            let current = status(&engine).await;
+            if !current.would_interrupt_operations {
+                return current;
+            }
+            task::yield_now().await;
+        }
+    })
+    .await
+    .expect("a delivered grant must not stay active");
     assert!(idle.would_discard_cached_leases);
     assert_eq!(idle.stop_reasons, [StopReason::CachedLeases]);
     assert_eq!(

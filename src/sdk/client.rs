@@ -81,13 +81,13 @@ impl Client {
         })
     }
 
-    /// Locate an installed the `teamy-broker` executable alongside the current executable or on `PATH`.
+    /// Locate an installed `teamy-broker` executable alongside the current executable or on `PATH`.
     ///
     /// Relative `PATH` entries are skipped so the current working directory cannot hijack startup.
     ///
     /// # Errors
     ///
-    /// Returns an error when no absolute the `teamy-broker` executable file can be located.
+    /// Returns an error when no absolute `teamy-broker` executable can be located.
     pub fn discover_executable() -> eyre::Result<PathBuf> {
         let current_exe = env::current_exe().ok();
         let path_var = env::var_os("PATH");
